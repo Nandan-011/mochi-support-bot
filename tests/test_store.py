@@ -25,14 +25,10 @@ def test_shipment_and_unshipped(store):
 
 
 def test_return_rules(store):
-    # electronics, delivered 12-04, 14-day window -> open on 12-15
     ok = store.check_return("MM-10001", "EL-1001", "aiko@example.jp")
     assert ok["eligible"] and ok["refund_jpy"] == 12800
-    # fashion delivered 11-06, 30 days -> closed 12-06
     assert not store.check_return("MM-10003", "FA-2001", "kenji@example.jp")["eligible"]
-    # food never returnable
     assert not store.check_return("MM-10006", "FO-4001", "priya@example.com")["eligible"]
-    # not delivered yet
     assert not store.check_return("MM-10004", "HO-3001", "kenji@example.jp")["eligible"]
 
 

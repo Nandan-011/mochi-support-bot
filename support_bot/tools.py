@@ -1,9 +1,3 @@
-"""Tool definitions shared by the chat agent and the MCP server.
-
-Each tool has a JSON schema (what Claude sees) and a handler (what runs).
-Handlers return plain dicts; errors come back as {"error": ...} so the model
-can recover instead of the request crashing.
-"""
 from __future__ import annotations
 
 import json
@@ -91,7 +85,6 @@ def make_handlers(store: Store, session_id: str = "mcp") -> dict[str, Callable[.
 
 
 def run_tool(store: Store, name: str, args: dict, session_id: str = "mcp") -> tuple[dict, bool]:
-    """Run a tool by name. Returns (result, is_error)."""
     handlers = make_handlers(store, session_id)
     if name not in handlers:
         return {"error": f"Unknown tool {name}"}, True
@@ -99,7 +92,7 @@ def run_tool(store: Store, name: str, args: dict, session_id: str = "mcp") -> tu
         return handlers[name](**args), False
     except (NotFound, Forbidden) as e:
         return {"error": str(e)}, True
-    except TypeError as e:  # wrong/missing arguments
+    except TypeError as e:
         return {"error": f"Bad arguments for {name}: {e}"}, True
 
 

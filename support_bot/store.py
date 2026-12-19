@@ -1,9 +1,3 @@
-"""Mock marketplace backend: an in-memory SQLite database seeded from data.py.
-
-This stands in for the real order, logistics and ticketing services. The
-support agent never touches SQL; it only calls the functions in tools.py,
-which call this class, exactly as it would call real internal APIs.
-"""
 from __future__ import annotations
 
 import json
@@ -30,7 +24,6 @@ class Store:
         self._lock = threading.Lock()
         self._seed()
 
-    # ------------------------------------------------------------------ setup
     def _seed(self) -> None:
         c = self._db
         c.executescript(
@@ -67,14 +60,12 @@ class Store:
             self._db.execute(sql, args)
             self._db.commit()
 
-    # -------------------------------------------------------------- customers
     def customer_by_email(self, email: str) -> dict:
         rows = self._q("SELECT * FROM customers WHERE lower(email)=lower(?)", (email.strip(),))
         if not rows:
             raise NotFound(f"No customer account uses the email {email!r}.")
         return dict(rows[0])
 
-    # ----------------------------------------------------------------- orders
     def _order_row(self, order_id: str) -> sqlite3.Row:
         rows = self._q("SELECT * FROM orders WHERE id=?", (order_id.strip().upper(),))
         if not rows:
@@ -84,7 +75,6 @@ class Store:
     def _verify(self, order: sqlite3.Row, email: str) -> dict:
         customer = self.customer_by_email(email)
         if customer["id"] != order["customer_id"]:
-            # Same message as not-found would leak less, but this is clearer for the demo.
             raise Forbidden("That order does not belong to the account with this email.")
         return customer
 
@@ -110,7 +100,6 @@ class Store:
                        (customer["id"],))
         return [dict(r) | {"items": [i["name"] for i in self._items(r["id"])]} for r in rows]
 
-    # -------------------------------------------------------------- shipping
     def get_shipment(self, order_id: str, email: str) -> dict:
         o = self._order_row(order_id)
         self._verify(o, email)
@@ -125,7 +114,6 @@ class Store:
                 "tracking_number": s["tracking"], "estimated_delivery": s["eta"],
                 "latest_event": events[-1], "history": events}
 
-    # ---------------------------------------------------------------- returns
     def return_policy(self, category: str | None = None) -> dict:
         if category:
             key = category.lower().strip()
@@ -168,7 +156,6 @@ class Store:
         return {"return_id": rid, "status": "label_sent", "refund_jpy": check["refund_jpy"],
                 "next_step": "A prepaid return label was emailed. Refund is issued 3-5 days after the item arrives."}
 
-    # ---------------------------------------------------------------- tickets
     def create_ticket(self, session_id: str, priority: str, reason: str, summary: str,
                       customer_email: str | None) -> dict:
         n = len(self._q("SELECT id FROM tickets")) + 1

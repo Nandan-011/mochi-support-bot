@@ -1,4 +1,3 @@
-"""FastAPI app: chat endpoint, mock marketplace REST API, and the web UI."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -50,7 +49,6 @@ def info() -> dict:
     return {"mode": agent.mode, "tools": [t["name"] for t in TOOLS]}
 
 
-# ---- Mock backend REST API (what the tools would call in a real deployment) ----
 def _guard(fn, *args):
     try:
         return fn(*args)

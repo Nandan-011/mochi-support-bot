@@ -1,4 +1,3 @@
-"""Tests for the tool-use loop using a fake Claude client (no network)."""
 from types import SimpleNamespace as NS
 
 from support_bot.agent import ClaudeAgent, DemoAgent, SessionStore
@@ -14,7 +13,6 @@ def text(t):
 
 
 class FakeClient:
-    """Returns scripted responses and records every request."""
 
     def __init__(self, script):
         self.script, self.calls = list(script), []
@@ -40,13 +38,11 @@ def test_loop_runs_tools_and_keeps_memory():
     r1 = agent.respond(s, "Where is MM-10002? aiko@example.jp")
     assert r1.text.startswith("It's with Japan Post")
     assert r1.trace[0]["output"]["carrier"] == "Japan Post"
-    # tool result went back to Claude with the matching id
     sent = client.calls[1]["messages"][-1]["content"][0]
     assert sent["type"] == "tool_result" and sent["tool_use_id"] == "t1" and not sent["is_error"]
 
     r2 = agent.respond(sessions.get(s.id), "What was in it?")
     assert "Matcha" in r2.text
-    # second turn still sees the first question (conversation memory)
     first_user = client.calls[2]["messages"][0]
     assert first_user == {"role": "user", "content": "Where is MM-10002? aiko@example.jp"}
     assert client.calls[0]["tools"] and client.calls[0]["model"]
@@ -60,7 +56,7 @@ def test_guardrail_escalates_after_repeated_failures():
     r = agent.respond(s, "find my order")
     assert r.escalated_ticket == "TKT-0001"
     assert r.trace[-1]["note"] == "opened by code guardrail"
-    assert s.messages[-1]["role"] == "assistant"  # history left valid
+    assert s.messages[-1]["role"] == "assistant"
 
 
 def test_refusal_is_handled():

@@ -1,16 +1,3 @@
-"""The support agent: a hand-written Claude tool-use loop with per-session memory.
-
-Flow for one customer message:
-  1. Append the message to the session's history.
-  2. Call Claude with the history and the tool schemas.
-  3. If Claude asks for tools, run every requested tool against the backend,
-     send all results back in one user turn, and call Claude again.
-  4. Stop when Claude answers in plain text (or after MAX_STEPS).
-Every tool call is recorded in a trace that the UI shows next to the chat.
-
-Guardrail: if tools fail REPEATED_FAILURE_LIMIT times in a row, the code itself
-opens a ticket, so a confused model cannot loop forever on bad lookups.
-"""
 from __future__ import annotations
 
 import os
@@ -24,7 +11,7 @@ from .store import Store
 from .tools import TOOLS, run_tool, to_text
 
 MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
-EFFORT = os.environ.get("CLAUDE_EFFORT", "low")  # chat is a low-effort route; raise it if quality needs it
+EFFORT = os.environ.get("CLAUDE_EFFORT", "low")
 MAX_STEPS = 8
 REPEATED_FAILURE_LIMIT = 3
 MAX_HISTORY_MESSAGES = 60
@@ -43,7 +30,7 @@ How you work:
 @dataclass
 class Session:
     id: str
-    messages: list[Any] = field(default_factory=list)  # Claude message history (the memory)
+    messages: list[Any] = field(default_factory=list)
     escalated_ticket: str | None = None
     updated: float = field(default_factory=time.time)
 
@@ -57,7 +44,6 @@ class Reply:
 
 
 class SessionStore:
-    """In-process conversation memory. Swap for Redis/Postgres in production."""
 
     def __init__(self) -> None:
         self._sessions: dict[str, Session] = {}
@@ -74,7 +60,6 @@ class SessionStore:
 
 
 def _trim(messages: list) -> list:
-    """Keep history bounded without splitting a tool_use from its tool_result."""
     if len(messages) <= MAX_HISTORY_MESSAGES:
         return messages
     cut = len(messages) - MAX_HISTORY_MESSAGES
@@ -103,7 +88,6 @@ class ClaudeAgent:
             tools=TOOLS,
             messages=messages,
             output_config={"effort": EFFORT},
-            # If a safety classifier declines, the API retries on a fallback model in the same call.
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
         )
@@ -117,7 +101,6 @@ class ClaudeAgent:
 
         for _ in range(MAX_STEPS):
             response = self._call(session.messages)
-            # Keep the full content (thinking + tool_use blocks), not just text.
             session.messages.append({"role": "assistant", "content": response.content})
 
             if response.stop_reason == "refusal":
@@ -145,7 +128,6 @@ class ClaudeAgent:
                 ticket = self._force_escalation(session, trace, user_text)
                 text = (f"I'm having trouble finding that, so I've passed this to a human agent "
                         f"(ticket {ticket['ticket_id']}). They'll reply {ticket['expected_response']}.")
-                # Close the turn so the history stays valid for the next message.
                 session.messages.append({"role": "assistant", "content": text})
                 break
         else:
@@ -166,13 +148,9 @@ class ClaudeAgent:
         return result
 
 
-# --------------------------------------------------------------------------
-# Demo mode: runs without an API key so anyone can click around the UI.
-# A tiny rule-based planner picks tools; the tools and backend are identical.
-# --------------------------------------------------------------------------
-ORDER_RE = re.compile(r"\bMM-?\d{5}\b", re.I)
-EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-SKU_RE = re.compile(r"\b[A-Z]{2}-\d{4}\b", re.I)
+ORDER_RE = re.compile(r"\bMM-?\d{5}\b", re.I | re.A)
+EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+", re.A)
+SKU_RE = re.compile(r"\b[A-Z]{2}-\d{4}\b", re.I | re.A)
 
 
 class DemoAgent:
@@ -261,7 +239,6 @@ class DemoAgent:
 
 
 def make_agent(store: Store):
-    """Use Claude when credentials exist, otherwise the offline demo planner."""
     if os.environ.get("DEMO_MODE") == "1":
         return DemoAgent(store)
     if any(os.environ.get(k) for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_PROFILE")):

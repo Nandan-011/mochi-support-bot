@@ -1,8 +1,3 @@
-"""Seed data for the mock Mochi Market backend.
-
-Everything here is fictional. Dates are fixed so tests are deterministic;
-the store treats DEMO_TODAY as "today" unless told otherwise.
-"""
 from datetime import date
 
 DEMO_TODAY = date(2026, 12, 15)
@@ -24,7 +19,6 @@ PRODUCTS = [
     {"sku": "DG-5001", "name": "E-book Gift Card", "category": "digital", "price_jpy": 3000},
 ]
 
-# status: processing | shipped | delivered | delayed | cancelled
 ORDERS = [
     {"id": "MM-10001", "customer_id": "C001", "placed": "2026-12-01", "status": "delivered",
      "delivered": "2026-12-04", "items": [("EL-1001", 1), ("EL-1002", 1)]},
@@ -72,7 +66,6 @@ SHIPMENTS = [
          ("2026-12-09 13:00", "Sapporo", "Delivered, signed by recipient")]},
 ]
 
-# Return windows in days after delivery, per category.
 RETURN_POLICY = {
     "electronics": {"window_days": 14, "returnable": True,
                     "notes": "Must be unopened or defective. Defective items get free return shipping."},

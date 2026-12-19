@@ -1,1 +1,6 @@
-"""Mochi Market support bot: a tool-using customer support agent."""
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv()
+except ImportError:
+    pass

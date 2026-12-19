@@ -1,10 +1,18 @@
 # Mochi Market Support Bot
 
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white&style=flat-square) ![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?logo=fastapi&logoColor=white&style=flat-square) ![Claude API](https://img.shields.io/badge/Claude%20API-claude--opus--5--5-B85C38?style=flat-square) ![MCP](https://img.shields.io/badge/MCP-server-6B4FBB?style=flat-square) ![Tests](https://img.shields.io/badge/tests-11%20passing-3F7D5A?style=flat-square) ![License](https://img.shields.io/badge/license-MIT-555?style=flat-square)
+
 A customer support agent for a (fictional) Japanese online marketplace. It answers real questions by **calling backend tools**, not by guessing: it looks up orders, tracks shipments, checks return eligibility, opens returns, and hands the conversation to a human when it should.
 
 Built with Python, FastAPI and the Claude API (tool use). The same tools are also published as an **MCP server**, so other AI clients can use them.
 
+![Demo: order tracking, a return and a Japanese question, with the live tool-call trace](docs/demo.gif)
+
+<details><summary>Full-size screenshot</summary>
+
 ![Chat on the left, live tool-call trace on the right](docs/screenshot.png)
+
+</details>
 
 ## What it shows
 
@@ -39,7 +47,7 @@ ClaudeAgent.respond()  ── session history (memory) ──┐
    ▼                                                  │
 reply + tool trace + ticket id ◄──────────────────────┘
 
-MCP client (Claude Desktop, Claude Code, …) ──stdio──► mcp_server.py ─► same tools.py ─► same Store
+MCP client (Claude Desktop, Cursor, …)     ──stdio──► mcp_server.py ─► same tools.py ─► same Store
 ```
 
 **The loop.** Each customer message is appended to the session history. Claude gets the history and seven tool schemas. When it returns `tool_use` blocks, the agent runs every requested tool, returns all results in a single `tool_result` message (errors are flagged with `is_error` so the model can ask the customer to fix a typo instead of crashing), and calls Claude again. It stops when Claude answers in text, with a hard cap of 8 steps.
@@ -56,7 +64,7 @@ MCP client (Claude Desktop, Claude Code, …) ──stdio──► mcp_server.py
 pip install -r requirements.txt
 
 # With Claude (real tool use):
-export ANTHROPIC_API_KEY=sk-ant-...      # or: ant auth login
+cp .env.example .env                     # paste your key into .env (git-ignored)
 uvicorn support_bot.app:app --reload
 # open http://localhost:8000
 ```
